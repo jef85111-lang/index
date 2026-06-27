@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración de Perfil Médico</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+
+    <style>
+        /* --- ESTILOS GENERALES --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { width: 100%; min-height: 100%; font-family: sans-serif; background-color: #f4f6f7; }
+        
+        .container {
+            width: 100%; padding: 20px; display: flex;
+            justify-content: center; align-items: center; min-height: 100vh;
+        }
+
+        .panel-ui {
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            border: 1px solid rgba(255,255,255,0.5);
+            border-radius: 16px; padding: 30px;
+            width: 90vw; max-width: 450px;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .section-title { font-size: 1.2rem; color: #2c3e50; font-weight: bold; text-align: center; margin-bottom: 20px; }
+        .mb-4 { margin-bottom: 20px; }
+        .text-center { text-align: center; }
+        .text-primary { color: #3498db; }
+        .small { font-size: 0.85rem; }
+
+        input, select, textarea { 
+            width: 100%; padding: 12px; margin-bottom: 15px; 
+            border: 1px solid #ccd1d1; border-radius: 8px; 
+            font-size: 14px; outline: none; transition: border-color 0.3s; 
+            background-color: white; font-family: sans-serif;
+        }
+        input:focus, select:focus, textarea:focus { border-color: #3498db; }
+
+        /* --- BOTONES --- */
+        .btn-menu { 
+            width: 100%; padding: 12px; background-color: #3498db; color: white; 
+            border: none; border-radius: 10px; font-size: 14px; font-weight: bold; 
+            cursor: pointer; margin-bottom: 10px; display: block; text-align: center; 
+            text-decoration: none; transition: background 0.2s, transform 0.1s; 
+        }
+        .btn-menu:hover { background-color: #2980b9; }
+        .btn-menu:active { transform: scale(0.98); }
+        .btn-secondary { background-color: #95a5a6; }
+        .btn-secondary:hover { background-color: #7f8c8d; }
+
+        /* --- VISTAS PREVIAS Y ENCABEZADOS --- */
+        .sello-preview { border: 1px solid #ccc; padding: 20px; background: white; text-align: center; margin-bottom: 25px; border-radius: 8px;}
+        .sello-preview h3 { color: #3498db; margin-bottom: 5px; font-size: 1.2rem; font-weight: normal; }
+        .sello-preview p { color: #333; font-size: 0.9rem; margin: 5px 0; }
+        .text-muted { color: #7f8c8d !important; font-size: 0.85rem;}
+        
+        .header-unificado { text-align: left; margin-bottom: 20px; display: flex; justify-content: space-between; border: 1px solid #3498db; background-color: #ebf5fb; }
+
+        /* --- MENÚ PRINCIPAL --- */
+        .panel-menu-ui { max-width: 550px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 20px; }
+        .boton-pantalla { 
+            background-color: #3498db; color: white; padding: 15px 10px; 
+            border-radius: 12px; text-decoration: none; text-align: center; 
+            font-size: 13px; font-weight: bold; display: flex; flex-direction: column; 
+            align-items: center; justify-content: center; transition: all 0.2s; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+        }
+        .boton-pantalla span { font-size: 24px; margin-bottom: 8px; }
+        .boton-pantalla:hover { background-color: #2980b9; box-shadow: 0 6px 12px rgba(0,0,0,0.15); }
+        .boton-pantalla:active { transform: scale(0.96); }
+        
+        /* --- FORMULARIOS GRID --- */
+        .panel-paciente-ui { max-width: 750px; }
+        .fw-bold { font-weight: bold; font-size: 13px; color: #34495e; display: block; margin-bottom: 4px; text-align: left;}
+        .row { display: flex; flex-wrap: wrap; margin: 0 -5px; margin-bottom: 15px; }
+        .row > div { padding: 0 5px; box-sizing: border-box; }
+        .row input, .row select { margin-bottom: 5px; }
+        
+        /* Grid del sistema */
+        .col-md-2 { width: 16.66%; } .col-md-3 { width: 25%; } .col-md-4 { width: 33.33%; } 
+        .col-md-5 { width: 41.66%; } .col-md-6 { width: 50%; } .col-md-12 { width: 100%; }
+        
+        @media (max-width: 600px) { 
+            .menu-grid { grid-template-columns: 1fr; } 
+            .col-md-2, .col-md-3, .col-md-4, .col-md-5, .col-md-6 { width: 100%; margin-bottom: 10px;}
+        }
+
+        /* --- HC, RECETAS E INFORMES --- */
+        .panel-hc-ui { max-width: 850px; width: 95vw; }
+        .hc-grid-vitales { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;}
+        .hc-grid-vitales > div { flex: 1 1 calc(11% - 8px); min-width: 70px; }
+        @media (max-width: 700px) { .hc-grid-vitales > div { flex: 1 1 calc(33% - 8px); } }
+        
+        .btn-tool { padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer; color: white; font-weight: bold; font-size: 12px; }
+        .btn-tool-primary { background-color: #3498db; }
+        .btn-tool-warning { background-color: #f1c40f; color: #333; }
+        .btn-tool-danger { background-color: #e74c3c; }
+        .d-flex-between { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;}
+        .imc-badge { padding: 5px 10px; border-radius: 5px; font-weight: bold; display: none; margin-bottom: 15px; font-size: 13px; }
+        
+        /* Fotos */
+        .preview-img { max-width: 100%; height: auto; max-height: 200px; margin-top: 10px; border-radius: 8px; border: 1px solid #ccd1d1; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+
+        /* --- NUEVOS ESTILOS EXCLUSIVOS PARA SECCIÓN AYUDA --- */
+        .card-ayuda { background: white; border: 1px solid #ccd1d1; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .card-ayuda-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .nav-top-ayuda { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .nav-back-link { text-decoration: none; color: #3498db; font-size: 14px; font-weight: bold; }
+        .nav-back-link:hover { color: #2980b9; text-decoration: underline; }
+        .pro-badge { background-color: #3498db; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+        
+        /* Barra de Progreso Manual */
+        .progress-container { background: #e9ecef; border-radius: 8px; overflow: hidden; height: 24px; width: 100%; margin: 15px 0; border: 1px solid #ddd; }
+        .progress-bar-fill { 
+            background: linear-gradient(45deg, #2ecc71, #27ae60); height: 100%; color: white; 
+            text-align: center; font-size: 12px; line-height: 24px; font-weight: bold; width: 65%; 
+            animation: progressAnimation 1.5s ease-out;
+        }
+        @keyframes progressAnimation { from { width: 0; } to { width: 65%; } }
+
+        /* Pasarelas de Pago */
+        .donacion-flex { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 15px; margin-top: 15px; }
+        .btn-mp { background-color: #009ee3; color: white; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 13px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); transition: background 0.2s; }
+        .btn-mp:hover { background-color: #0081ba; }
+        .cafecito-btn { display: inline-block; vertical-align: middle; }
+        .cafecito-btn img { height: 42px; display: block; border-radius: 8px; }
+
+        /* Tarjeta PRO Especial */
+        .pro-box { border: 2px dashed #e67e22; background-color: #fffaf0; padding: 30px; border-radius: 14px; text-align: center; margin-top: 25px; }
+        .pro-box h2 { color: #e67e22; margin-bottom: 10px; font-size: 1.6rem; }
+        .pro-box p { color: #7f8c8d; font-size: 14px; margin-bottom: 0; }
+        
+        .box-info-soporte { background-color: #f8f9fa; border: 1px solid #e5e8e8; padding: 15px; border-radius: 8px; height: 100%; }
+        .box-info-soporte h6 { font-size: 14px; color: #2c3e50; margin-bottom: 5px; font-weight: bold; }
+
+        /* --- NUEVOS ESTILOS PARA MANUAL DE USUARIO --- */
+        .highlight-box { background-color: #fff3cd; border-left: 5px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 4px; }
+        .highlight-box h3 { color: #856404; margin-bottom: 10px; font-size: 1.1rem; }
+        .legal-box { background-color: #f8d7da; border-left: 5px solid #dc3545; padding: 15px; margin: 20px 0; border-radius: 4px; color: #721c24; }
+        .legal-box h3 { color: #721c24; margin-bottom: 10px; font-size: 1.1rem; }
+        .pro-banner { background: linear-gradient(135deg, #2c3e50, #34495e); color: white; padding: 25px; border-radius: 12px; text-align: center; margin-top: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .pro-banner h2 { color: #f1c40f; margin-bottom: 10px; }
+        .pro-banner p { margin-bottom: 15px; font-size: 14px; color: #ecf0f1; }
+        .btn-manual-pro { display: inline-block; background-color: #e67e22; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; transition: background 0.2s; }
+        .btn-manual-pro:hover { background-color: #d35400; }
+        .manual-text p { margin-bottom: 12px; font-size: 14.5px; line-height: 1.6; color: #444; }
+        .manual-text ul { margin-bottom: 15px; padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: #444; }
+    </style> 
+</head>
+<body>
+
+<div class="container">
+    
+    <div id="panel-form" class="panel-ui" style="display:none;">
+        <div class="section-title">Registro de Profesional (SELLO DIGITAL)</div>
+        <form id="formMedico" onsubmit="event.preventDefault(); guardarPerfil();">
+            <input type="text" id="reg-nombre" placeholder="Nombre Completo (ej: Dr Xavier ...)" required>
+            <input type="text" id="reg-especialidad" placeholder="Especialidad (ej: Médico General,.......)" required>
+            <input type="text" id="reg-registro" placeholder="Matrícula (M.N. / M.P.)" required>
+            <input type="text" id="reg-clinica" placeholder="Clínica / Institución (Opcional) Inf: Conocenos 💬 / 🗯️ ">
+            <input type="text" id="reg-jurisdiccion" placeholder="Jurisdicción (ej: Rep. Argentina)">
+            
+            <button type="submit" class="btn-menu">Guardar</button>
+            <button type="button" class="btn-menu btn-secondary" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-preview" class="panel-ui" style="display:none;">
+        <div class="section-title" style="color: #1abc9c; font-size: 1rem;">VISTA PREVIA DEL SELLO</div>
+        <div id="doctor-info" class="sello-preview"></div>
+        <button type="button" class="btn-menu btn-secondary" onclick="modificarPerfil()">Modificar Datos</button>
+        <button type="button" class="btn-menu" onclick="mostrarMenu(event)">Retornar al menú principal</button>
+    </div>
+
+    <div id="panel-menu" class="panel-ui panel-menu-ui" style="display:none;">
+        <div class="section-title">Menú Principal</div>
+        <div class="menu-grid">
+             <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-manual')"><span>💻📱</span>Manual de Usuario</a>
+            <a href="#" class="boton-pantalla" onclick="volverAlRegistroMedico(event)"><span>👨‍⚕️</span>Registro Médico</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarRegistroPaciente(event)"><span>👤</span>Registro Pacientes</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-historia-clinica')"><span>📂</span>Historia Clínica</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-receta')"><span>💊</span>Recetas</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-certificado')"><span>📜</span>Certificados</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-fotos')"><span>📸</span>Fotos e Informes</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-citas')"><span>📅</span>Citas</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-epicrisis')"><span>📝</span>Epicrisis</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-laboratorio')"><span>🔬</span>Laboratorio</a>
+            <a href="#" class="boton-pantalla" onclick="mostrarSeccion('panel-ayuda')"><span>💬 / 🗯️</span>Conocenos</a>
+        </div>
+    </div>
+
+    <div id="panel-manual" class="panel-ui panel-hc-ui" style="display:none;">
+        <div class="section-title" style="font-size: 1.5rem; text-align: left;">🏥 Manual de Usuario y Soporte</div>
+        
+        <div class="manual-text">
+            <h2 style="color: #3498db; margin-bottom: 12px; font-size: 1.2rem;">¿Cómo funciona? 💡</h2>
+            <p>Esta herramienta es un <strong>generador clínico local</strong>. Sirve para generar toda la papelería (documentos .pdf) en el momento de la consulta:</p>
+            <ul>
+                <li>📝 Historia clínica</li>
+                <li>💊 Recetas</li>
+                <li>📜 Certificados</li>
+                <li>📊 Informes (Electrocardiogramas, Ecografías, Lesiones dermatológicas, etc.)</li>
+                <li>🗓️ Citas médicas, epicrisis y pedidos de laboratorio.</li>
+            </ul>
+            
+            <p>Toda la información que ingresas se guarda directamente en la memoria de tu navegador (<code>localStorage</code>). Esto garantiza tu <strong>privacidad absoluta</strong>, ya que los datos nunca viajan a servidores de terceros. 🔒</p>
+            
+            <p>Los documentos .pdf generados son tu constancia de atención; puedes compartirlos por WhatsApp y guardarlos como respaldo. Al arrancar, configura tus datos para crear tu <strong>sello digital</strong> y firma tus documentos. 🖋️</p>
+            
+            <p>🌱 <strong>Compromiso Verde:</strong> Con la información digital, reducimos la tala de árboles por consumo de papel. ¡Comparte esta herramienta con tus colegas!</p>
+            
+            <p>☕ <em>Contamos con tu contribución. Invítame un cafecito o realiza una donación.</em></p>
+        </div>
+
+        <div class="highlight-box">
+            <h3>⚠️ Recomendación de seguridad</h3>
+            <p style="font-size: 13.5px; line-height: 1.5;">Como los datos residen exclusivamente en tu computadora, si limpias el historial del navegador o cambias de equipo, <strong>la información no estará disponible</strong>. Asegúrate siempre de descargar y resguardar tus archivos PDF en tu sistema personal. 📂</p>
+        </div>
+
+        <div class="legal-box">
+            <h3>⚖️ Aviso Legal y Exención de Responsabilidad</h3>
+            <p style="font-size: 13px; line-height: 1.5; margin-bottom: 8px;">
+                <strong>1. Uso Profesional:</strong> Esta herramienta es un asistente técnico para la generación de documentos. La validez clínica y legal de los documentos generados (recetas, certificados, historias clínicas) depende exclusivamente del <strong>profesional de la salud certificado y habilitado</strong> que los emite.
+            </p>
+            <p style="font-size: 13px; line-height: 1.5; margin-bottom: 8px;">
+                <strong>2. Responsabilidad:</strong> El software no sustituye el juicio médico ni la responsabilidad profesional. El uso de esta plataforma por personas sin la debida matrícula profesional o sin la habilitación legal correspondiente está estrictamente prohibido y es responsabilidad exclusiva del usuario que la opera.
+            </p>
+            <p style="font-size: 13px; line-height: 1.5;">
+                <strong>3. Firma Digital:</strong> Los documentos generados adquieren validez legal únicamente cuando son avalados y firmados (digital o físicamente) por un profesional competente, conforme a las normativas de salud vigentes en su jurisdicción.
+            </p>
+            <p style="margin-top: 15px; font-style: italic; font-weight: bold; font-size: 13px;">
+                Al utilizar esta herramienta, el usuario reconoce que el software no es responsable por diagnósticos, prescripciones o acciones médicas realizadas por terceros sin la debida habilitación.
+            </p>
+        </div>
+        
+        <div class="pro-banner">
+            <h2>🚀 ¿Necesitas más capacidad?</h2>
+            <p>Nuestra <strong>Versión Pro</strong> ofrece funcionalidades avanzadas, sincronización y respaldo en la nube. ¡Conócenos!</p>
+            <a href="#" class="btn-manual-pro" onclick="mostrarSeccion('panel-ayuda')">📩 Solicitar Versión Pro</a>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 25px;">
+            <button type="button" class="btn-menu btn-secondary" style="margin: 0; flex: 1; min-width: 140px;" onclick="mostrarMenu(event)">🔙 Volver al Menú</button>
+            <button type="button" class="btn-menu" style="margin: 0; flex: 1; min-width: 140px; background-color: #1abc9c;" onclick="volverAlRegistroMedico(event)">👨‍⚕️ Registro Médico</button>
+            <button type="button" class="btn-menu" style="margin: 0; flex: 1; min-width: 140px; background-color: #34495e;" onclick="mostrarSeccion('panel-ayuda')">💬 Conócenos</button>
+        </div>
+    </div>
+    <div id="panel-paciente-form" class="panel-ui panel-paciente-ui" style="display:none;">
+        <div class="section-title mb-4">Datos del Paciente</div>
+        <form id="formPaciente" onsubmit="event.preventDefault(); guardarPaciente();">
+            <div class="section-title" style="font-size: 1rem; color: #7f8c8d; text-align: left; margin-bottom: 10px;">Identificación del Paciente</div>
+            <div class="row">
+                <div class="col-md-6"><label class="fw-bold">Nombres</label><input type="text" id="nombreP" required></div>
+                <div class="col-md-6"><label class="fw-bold">Apellidos</label><input type="text" id="apellidoP" required></div>
+                <div class="col-md-2"><label class="fw-bold">Edad</label><input type="number" id="edadP"></div>
+                <div class="col-md-4">
+                    <label class="fw-bold">Sexo</label>
+                    <select id="sexoP">
+                        <option value="Masculino">Masculino</option><option value="Femenino">Femenino</option><option value="Otro">Otro</option>
+                    </select>
+                </div>
+                <div class="col-md-6"><label class="fw-bold">DNI / Identificación</label><input type="text" id="dniP" required></div>
+            </div>
+
+            <div class="section-title" style="font-size: 1rem; color: #7f8c8d; text-align: left; margin-top: 15px; margin-bottom: 10px;">Domicilio del Paciente</div>
+            <div class="row"> 
+                <div class="col-md-3"><label class="fw-bold">País</label><input type="text" id="paisP" required></div>
+                <div class="col-md-3"><label class="fw-bold">Estado/Provincia</label><input type="text" id="estadoP"></div>
+                <div class="col-md-3"><label class="fw-bold">Localidad/Ciudad</label><input type="text" id="localidadP"></div>
+                <div class="col-md-3"><label class="fw-bold">Código Postal</label><input type="text" id="codigoP"></div>
+            </div>
+            <div class="row">
+                <div class="col-md-5"><label class="fw-bold">Domicilio/Calle</label><input type="text" id="calleP" required></div>
+                <div class="col-md-2"><label class="fw-bold">Número</label><input type="number" id="nroCalleP"></div>
+                <div class="col-md-2">
+                    <label class="fw-bold">Vivienda</label>
+                    <select id="tipoViviendaP"><option value="Casa">Casa</option><option value="Dpto">Dpto</option></select>
+                </div>
+                <div class="col-md-3"><label class="fw-bold">Teléfono</label><input type="tel" id="telP"></div>
+                <div class="col-md-12"><label class="fw-bold">Entrecalles</label><input type="text" id="entrecallesP" placeholder="Ej: Calle A y Calle B"></div>
+            </div>
+            
+            <button type="submit" class="btn-menu" style="margin-top: 15px;">Guardar Paciente</button>
+            <button type="button" class="btn-menu btn-secondary" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-paciente-preview" class="panel-ui" style="display:none; max-width: 550px;">
+        <div class="section-title" style="color: #3498db; font-size: 1.1rem;">FICHA DE PACIENTE GUARDADA</div>
+        <div id="paciente-info" class="sello-preview" style="text-align: left;"></div>
+        <button type="button" class="btn-menu btn-secondary" onclick="modificarPaciente()">Modificar Datos</button>
+        <button type="button" class="btn-menu" onclick="mostrarMenu(event)">Retornar al menú principal</button>
+    </div>
+
+    <div id="panel-epicrisis" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="epicrisis-header-ui" class="sello-preview header-unificado"></div>
+        
+        <div class="text-center mb-4">
+            <h3 class="text-primary section-title" style="margin-bottom: 5px;">Generador de Epicrisis Médica</h3>
+            <p class="text-muted small">Resumen cronológico de atenciones por intervalo de tiempo</p>
+        </div>
+        
+        <form id="formEpicrisis">
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="fw-bold">Desde</label>
+                    <input type="date" id="fechaDesde" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold">Hasta</label>
+                    <input type="date" id="fechaHasta" required>
+                </div>
+            </div>
+            
+            <div class="section-title" style="text-align:left; font-size:1rem; margin-top: 10px; margin-bottom: 10px;">Resumen de Egreso / Comentarios Adicionales</div>
+            <textarea id="comentariosEpicrisis" rows="4" placeholder="Ingrese el resumen del estado actual del paciente, juicio clínico o recomendaciones finales...¡Pásate a la Versión PRO! 🚀. personalizada Inf: Conocenos 💬 / 🗯️"></textarea>
+
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" class="btn-menu" style="margin:0; flex:1; background-color:#9b59b6;" onclick="generarEpicrisisPDF()">
+                    📄 GENERAR EPICRISIS CRONOLÓGICA (PDF)
+                </button>
+            </div>
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-receta" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="receta-header-ui" class="sello-preview header-unificado"></div>
+
+        <div class="section-title" style="color: #2980b9; margin-bottom: 15px;">Prescripción Médica (Rp/)</div>
+        <form id="formReceta">
+            <div style="margin-bottom: 15px;">
+                <textarea id="medicamentos" rows="8" placeholder="Escriba los medicamentos e indicaciones aquí..." required></textarea>
+            </div>
+            <div class="row" style="margin-bottom: 20px;">
+                <div class="col-md-6"><label class="fw-bold">Diagnóstico (Opcional)</label><input type="text" id="dxReceta"></div>
+                <div class="col-md-6"><label class="fw-bold">Fecha de la Receta</label><input type="date" id="fechaReceta" required></div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFReceta()" class="btn-menu" style="margin:0; flex:1; background-color:#1abc9c;">💊 GENERAR E IMPRIMIR RECETA PDF</button>
+            </div>
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-certificado" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="certificado-header-ui" class="sello-preview header-unificado"></div>
+
+        <div class="section-title" style="color: #2980b9; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 10px;">Concepto Médico</div>
+        <form id="formCertificado">
+            <div style="margin-bottom: 15px;">
+                <label class="fw-bold" style="margin-bottom: 5px; display: block;">Se certifica que el paciente...</label>
+                <textarea id="concepto" rows="6" placeholder="Ej: Se encuentra apto para realizar actividad física... / Requiere reposo por 48hs..." required></textarea>
+            </div>
+            <div class="row" style="margin-bottom: 20px;">
+                <div class="col-md-6"><label class="fw-bold">Fecha de Emisión</label><input type="date" id="fechaCert" required></div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFCertificado()" class="btn-menu" style="margin:0; flex:1; background-color:#1abc9c;">📜 GENERAR CERTIFICADO PDF</button>
+            </div>
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-citas" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="citas-header-ui" class="sello-preview header-unificado"></div>
+
+        <div class="section-title" style="color: #2980b9; margin-bottom: 15px; border-bottom: 1px solid #ccc; padding-bottom: 10px;">Detalles de la Cita</div>
+        <form id="formCitas">
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="fw-bold">Fecha de la Cita</label>
+                    <input type="date" id="fechaCita" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold">Hora</label>
+                    <input type="time" id="horaCita" required>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-12">
+                    <label class="fw-bold">Lugar / Consultorio</label>
+                    <input type="text" id="lugarCita" placeholder="Ej: Consultorio 204 - Planta Alta">
+                </div>
+                <div class="col-md-12">
+                    <label class="fw-bold">Motivo de la Cita / Notas</label>
+                    <textarea id="notasCita" rows="3" placeholder="Ej: Control post-operatorio, Revisión de exámenes..."></textarea>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFCita()" class="btn-menu" style="margin:0; flex:1; background-color:#1abc9c;">
+                    📅 GENERAR COMPROBANTE DE CITA (PDF)
+                </button>
+            </div>
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-fotos" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="fotos-header-ui" class="sello-preview header-unificado"></div>
+
+        <div class="section-title" style="color: #2980b9;">Informe para Especialistas</div>
+        
+        <form id="formFotos">
+            <div class="row">
+                <div class="col-md-12">
+                    <label class="fw-bold">Descripción Técnica y Hallazgos</label>
+                    <textarea id="informeTecnico" rows="6" placeholder="Detalle aquí la morfología de las lesiones, hallazgos ecográficos..."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold">Diagnóstico / Conclusión</label>
+                    <input type="text" id="diagnosticoEsp" placeholder="Juicio diagnóstico">
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold">Sugerencias Terapéuticas</label>
+                    <input type="text" id="sugerenciasEsp" placeholder="Tratamiento sugerido">
+                </div>
+            </div>
+
+            <div class="section-title" style="color: #2980b9; margin-top: 15px;">Anexo Fotográfico</div>
+            <div class="row">
+                <div class="col-md-6" style="text-align: center;">
+                    <label class="fw-bold">Imagen 1 (Lesión / Hallazgo)</label>
+                    <input type="file" id="inputImg1" accept="image/*" onchange="previewImage(this, 'img1')">
+                    <img id="img1" src="#" alt="Vista previa 1" class="preview-img" style="display:none;">
+                </div>
+                <div class="col-md-6" style="text-align: center;">
+                    <label class="fw-bold">Imagen 2 (Comparativa / Detalle)</label>
+                    <input type="file" id="inputImg2" accept="image/*" onchange="previewImage(this, 'img2')">
+                    <img id="img2" src="#" alt="Vista previa 2" class="preview-img" style="display:none;">
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFReporte()" class="btn-menu" style="margin:0; flex:1; background-color:#1abc9c;">
+                    📄 GENERAR INFORME FOTOGRÁFICO (PDF)
+                </button>
+            </div>
+            
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-laboratorio" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="laboratorio-header-ui" class="sello-preview header-unificado"></div>
+        
+        <div class="section-title">Pedido de Exámenes</div>
+        <form id="formLaboratorio">
+            <div class="row">
+                <div class="col-md-6">
+                    <label class="fw-bold" style="color: #2980b9;">🔬 LABORATORIO CLÍNICO</label>
+                    <textarea id="examenesLab" rows="8" placeholder="Escriba aquí los análisis de sangre, orina, etc."></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold" style="color: #c0392b;">🖼️ DIAGNÓSTICO POR IMAGEN</label>
+                    <textarea id="examenesImagen" rows="8" placeholder="Escriba aquí Rx, Ecografías, Resonancias, etc."></textarea>
+                </div>
+            </div>
+
+            <div class="row" style="margin-top: 15px;">
+                <div class="col-md-12">
+                    <label class="fw-bold">Indicaciones Adicionales / Resumen de Cuadro Clínico</label>
+                    <input type="text" id="dxPresuntivo" placeholder="Ej: Control anual / Dolor abdominal persistente">
+                </div>
+                <div class="col-md-6">
+                    <label class="fw-bold">Fecha de Emisión</label>
+                    <input type="date" id="fechaPedido" required>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFPedido()" class="btn-menu" style="margin:0; flex:1; background-color:#18bc9c;">
+                    🚀 GENERAR FORMULARIO DE EXÁMENES (PDF)
+                </button>
+            </div>
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-historia-clinica" class="panel-ui panel-hc-ui" style="display:none;">
+        <div id="hc-header-ui" class="sello-preview header-unificado"></div>
+
+        <h4 class="section-title" style="color: #2980b9; margin-bottom: 10px;">Registro Clínico Digital</h4>
+        <div id="save-status" style="text-align:right; font-size:11px; color:#7f8c8d; margin-bottom:10px;"></div>
+        
+        <form id="formHistoria">
+            <div class="section-title" style="text-align:left; font-size:1rem; margin-bottom: 10px;">Signos Vitales y Antropometría</div>
+            <div class="hc-grid-vitales">
+                <div><label class="fw-bold">T.A.</label><input type="text" id="v_ta"></div>
+                <div><label class="fw-bold">F.C.</label><input type="number" id="v_fc"></div>
+                <div><label class="fw-bold">F.R.</label><input type="number" id="v_fr"></div>
+                <div><label class="fw-bold">Temp.</label><input type="number" step="0.1" id="v_temp"></div>
+                <div><label class="fw-bold">Sat. O2</label><input type="number" id="v_sat"></div>
+                <div><label class="fw-bold">HGT</label><input type="number" step="0.1" id="v_glutest"></div>
+                <div><label class="fw-bold" style="color:#2980b9;">Peso (kg)</label><input type="number" step="0.1" id="v_peso" oninput="calcularIMC()"></div>
+                <div><label class="fw-bold" style="color:#2980b9;">Talla (cm)</label><input type="number" id="v_talla" oninput="calcularIMC()"></div>
+                <div><label class="fw-bold" style="color:#2980b9;">T. SANGRE</label><input type="text" id="v_sangre"></div>
+            </div>
+            
+            <div id="imc-resultado" class="imc-badge"></div>
+
+            <div class="section-title" style="text-align:left; font-size:1rem; margin-top: 10px; margin-bottom: 10px;">Evaluación Clínica</div>
+
+            <div style="margin-bottom: 15px;">
+                <div class="d-flex-between">
+                    <label class="fw-bold" style="margin:0;">Anamnesis / Motivo</label>
+                    <div style="display:flex; gap:5px;">
+                        <select id="select-motivo" style="padding:4px; margin:0; width:auto;" onchange="cargarPlantilla('motivo', this.value)"></select>
+                        <button type="button" class="btn-tool btn-tool-primary" onclick="guardarNuevaPlantilla('motivo')">+</button>
+                        <button type="button" class="btn-tool btn-tool-warning" onclick="renombrarPlantilla('motivo')">✏️</button>
+                        <button type="button" class="btn-tool btn-tool-danger" onclick="eliminarPlantilla('motivo')">✕</button>
+                    </div>
+                </div>
+                <textarea id="motivo" rows="5"></textarea>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <div class="d-flex-between">
+                    <label class="fw-bold" style="margin:0;">Examen Físico Detallado</label>
+                    <div style="display:flex; gap:5px;">
+                        <select id="select-examen" style="padding:4px; margin:0; width:auto;" onchange="cargarPlantilla('examen', this.value)"></select>
+                        <button type="button" class="btn-tool btn-tool-primary" onclick="guardarNuevaPlantilla('examen')">+</button>
+                        <button type="button" class="btn-tool btn-tool-warning" onclick="renombrarPlantilla('examen')">✏️</button>
+                        <button type="button" class="btn-tool btn-tool-danger" onclick="eliminarPlantilla('examen')">✕</button>
+                    </div>
+                </div>
+                <textarea id="examen" rows="6"></textarea>
+            </div>
+
+            <div style="margin-bottom: 15px;">
+                <div class="d-flex-between">
+                    <label class="fw-bold" style="margin:0;">Diagnóstico, Plan y Tratamiento</label>
+                    <div style="display:flex; gap:5px;">
+                        <select id="select-diagnostico" style="padding:4px; margin:0; width:auto;" onchange="cargarPlantilla('diagnostico', this.value)"></select>
+                        <button type="button" class="btn-tool btn-tool-primary" onclick="guardarNuevaPlantilla('diagnostico')">+</button>
+                        <button type="button" class="btn-tool btn-tool-warning" onclick="renombrarPlantilla('diagnostico')">✏️</button>
+                        <button type="button" class="btn-tool btn-tool-danger" onclick="eliminarPlantilla('diagnostico')">✕</button>
+                    </div>
+                </div>
+                <textarea id="diagnostico" rows="6"></textarea>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top: 20px;">
+                <button type="button" onclick="generarPDFHistoria()" class="btn-menu" style="margin:0; flex:1; background-color:#1abc9c;">📄 GENERA E IMPRIME HISTORIA CLÍNICA</button> 
+                <button type="button" onclick="destruirInformacion()" class="btn-menu" style="margin:0; flex:1; background-color:#e74c3c;">Limpiar y Nuevo Paciente</button>
+            </div>
+
+            <button type="button" class="btn-menu btn-secondary" style="margin-top: 20px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+        </form>
+    </div>
+
+    <div id="panel-ayuda" class="panel-ui panel-hc-ui" style="display:none;">
+        
+        <div class="nav-top-ayuda">
+            <a href="#" class="nav-back-link" onclick="mostrarMenu(event)">← Volver al Panel Principal</a>
+            <button type="button" class="btn-tool btn-tool-warning" style="padding: 6px 12px;" onclick="mostrarMenu(event)">Menú Secundario</button>
+        </div>
+
+        <div class="card-ayuda card-ayuda-header" style="background-color: #ebf5fb;">
+            <div>
+                <h5 style="color: #2c3e50; margin: 0;" id="ayuda-medico-nombre">Médico: Cargando...</h5>
+                <small class="text-muted">Licencia: Estándar (Local)</small>
+            </div>
+            <span class="pro-badge">Versión 2.0</span>
+        </div>
+
+        <div class="card-ayuda" style="text-align: center;">
+            <h4 class="section-title" style="text-align: left; margin-bottom: 10px;">Apoya el Desarrollo</h4>
+            <p class="text-muted" style="text-align: left; font-size: 0.9rem; line-height: 1.4;">
+                Este proyecto es gratuito y de código abierto. Mantener la infraestructura online genera costos mensuales. ¡Tu ayuda hace que el proyecto siga vivo!
+            </p>
+            
+            <div style="margin: 20px 0; padding: 15px; background-color: #f8f9fa; border-radius: 8px; border: 1px solid #e5e8e8; text-align: left;">
+                <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; color: #7f8c8d;">
+                    <span>Estado del presupuesto del servidor</span>
+                    <span style="color: #27ae60;">65% Cubierto</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar-fill">65% del costo mensual</div>
+                </div>
+            </div>
+
+            <div class="donacion-flex">
+                <a href="https://link.mercadopago.com.ar/medocdigital" target="_blank" class="btn-mp">
+                    ☕ Invítame un café (Mercado Pago)
+                </a>
+                <a href="https://cafecito.app/medocdigital" target="_blank" class="cafecito-btn">
+                    <img src="https://cdn.cafecito.app/imgs/buttons/button_5.png" alt="Invitame un cafecito" />
+                </a>
+            </div>
+        </div>
+
+        <div class="card-ayuda">
+            <h4 class="section-title" style="text-align: left; margin-bottom: 15px;">Centro de Ayuda y Solicitudes</h4>
+            
+            <div class="row">
+                <div class="col-md-6" style="margin-bottom: 15px;">
+                    <div class="box-info-soporte">
+                        <h6>Soporte Directo</h6>
+                        <p class="small text-muted" style="margin-bottom: 8px;">Tiempo estimado de respuesta: 2 a 6 horas.</p>
+                        <hr style="border:0; border-top: 1px solid #ddd; margin: 8px 0;">
+                        <p style="font-size: 13px; margin-bottom: 5px;">📧 <strong>Email:</strong> onlinefrilance9@gmail.com</p>
+                        <p style="font-size: 13px; margin-bottom: 5px;">📱 <strong>WhatsApp:</strong> +5491124793478</p>
+                        <p style="font-size: 13px; margin-bottom: 0;">🌐 <strong>Web:</strong> www.tuclinisys.com</p>
+                    </div>
+                </div>
+                <div class="col-md-6" style="margin-bottom: 15px;">
+                    <div class="box-info-soporte" style="background-color: #fef9e7; border-color: #f1c40f;">
+                        <h6>Formulario de Contacto</h6>
+                        <p class="small text-muted" style="margin-bottom: 12px;">¿Reportes de error o sugerencias directas?</p>
+                        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfGpxIwqxuaGtM64KrWQSuLP83BUcWTFWMAYev8ncPuq-uBXg/viewform?usp=header" target="_blank" class="btn-menu" style="background-color: #f1c40f; color: #333; margin: 0; padding: 8px;">
+                            📋 Abrir Formulario
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pro-box">
+                <h2>¡Pásate a la Versión PRO! 🚀</h2>
+                <p>Desbloquea el máximo potencial de tu consultorio digital sin limitaciones locales.</p>
+            </div>
+        </div>
+
+        <button type="button" class="btn-menu btn-secondary" style="margin-top: 10px;" onclick="mostrarMenu(event)">← Volver al Menú Principal</button>
+    </div>
+
+</div>
+
+<script>
+    /* ====================================================================
+       1. VARIABLES GLOBALES Y UTILIDADES
+       ==================================================================== */
+    let datosMedico = null;
+    let datosPaciente = null;
+    let base64Imgs = {}; 
+
+    function cargarDatosGlobales() {
+        const configDoc = localStorage.getItem('doctor_config');
+        const configPac = localStorage.getItem('paciente_config');
+        datosMedico = configDoc ? JSON.parse(configDoc) : null;
+        datosPaciente = configPac ? JSON.parse(configPac) : null;
+    }
+
+    function ocultarTodosLosPaneles() {
+        const paneles = document.querySelectorAll('.panel-ui');
+        paneles.forEach(panel => panel.style.display = 'none');
+    }
+
+    function mostrarMenu(event) {
+        if(event) event.preventDefault();
+        ocultarTodosLosPaneles();
+        document.getElementById('panel-menu').style.display = 'block';
+    }
+
+    /* ====================================================================
+       2. REUTILIZACIÓN UI (DRY) - INTERFAZ DE USUARIO
+       ==================================================================== */
+    
+    function renderizarCabeceraUI(containerId) {
+        cargarDatosGlobales();
+        let htmlHeader = '';
+        
+        if(datosMedico) {
+            htmlHeader += `
+                <div style="flex:1;">
+                    <h5 style="color:#2980b9; margin-bottom:5px;">👨‍⚕️ Dr. ${datosMedico.nombre}</h5>
+                    <small style="color:#555;">${datosMedico.especialidad} | Mat: ${datosMedico.registro}</small><br>
+                    <small style="color:#777; font-size:0.75rem;">${datosMedico.clinica || ''} ${datosMedico.jurisdiccion ? '- ' + datosMedico.jurisdiccion : ''}</small>
+                </div>`;
+        } else {
+            htmlHeader += `<div style="flex:1; color:#e74c3c;">Falta registrar Médico</div>`;
+        }
+
+        if(datosPaciente) {
+            htmlHeader += `
+                <div style="flex:1; text-align:right;">
+                    <h5 style="color:#2c3e50; margin-bottom:5px;">👤 ${datosPaciente.nombre} ${datosPaciente.apellido}</h5>
+                    <small style="color:#555;">DNI: ${datosPaciente.dni} | Edad: ${datosPaciente.edad} | Sexo: ${datosPaciente.sexo}</small><br>
+                    <small style="color:#777; font-size:0.75rem;">Tel: ${datosPaciente.tel}</small>
+                </div>`;
+        } else {
+            htmlHeader += `<div style="flex:1; text-align:right; color:#e74c3c;">Falta registrar Paciente</div>`;
+        }
+        
+        document.getElementById(containerId).innerHTML = htmlHeader;
+    }
+
+    function mostrarSeccion(panelId) {
+        ocultarTodosLosPaneles();
+        document.getElementById(panelId).style.display = 'block';
+
+        if (panelId === 'panel-receta') {
+            renderizarCabeceraUI('receta-header-ui');
+            document.getElementById('fechaReceta').valueAsDate = new Date();
+        } 
+        else if (panelId === 'panel-certificado') {
+            renderizarCabeceraUI('certificado-header-ui');
+            document.getElementById('fechaCert').valueAsDate = new Date();
+        } 
+        else if (panelId === 'panel-citas') {
+            renderizarCabeceraUI('citas-header-ui');
+            document.getElementById('fechaCita').valueAsDate = new Date();
+        }
+        else if (panelId === 'panel-fotos') {
+            renderizarCabeceraUI('fotos-header-ui');
+        }
+        else if (panelId === 'panel-laboratorio') {
+            renderizarCabeceraUI('laboratorio-header-ui');
+            document.getElementById('fechaPedido').valueAsDate = new Date();
+        }
+        else if (panelId === 'panel-epicrisis') {
+            renderizarCabeceraUI('epicrisis-header-ui');
+            let fechaMesAtras = new Date();
+            fechaMesAtras.setMonth(fechaMesAtras.getMonth() - 1);
+            document.getElementById('fechaDesde').valueAsDate = fechaMesAtras;
+            document.getElementById('fechaHasta').valueAsDate = new Date();
+        }
+        else if (panelId === 'panel-ayuda') {
+            cargarDatosGlobales();
+            const medNombre = datosMedico ? 'Dr. ' + datosMedico.nombre : 'Dr. Xavier Manzano';
+            document.getElementById('ayuda-medico-nombre').innerText = "Médico: " + medNombre;
+        }
+        else if (panelId === 'panel-historia-clinica') {
+            renderizarCabeceraUI('hc-header-ui');
+            const draft = JSON.parse(localStorage.getItem('hc_draft'));
+            if (draft) {
+                Object.keys(draft).forEach(id => {
+                    const el = document.getElementById(id);
+                    if(el && !el.readOnly) el.value = draft[id];
+                });
+            }
+            actualizarSelectoresPlantillas();
+            vincularAutoGuardado();
+            calcularIMC();
+        }
+    }
+
+
+    /* ====================================================================
+       3. COMPONENTES PDF REUTILIZABLES (DRY) PARA PDFMAKE
+       ==================================================================== */
+    
+    function validarImpresion() {
+        cargarDatosGlobales();
+        if (!datosMedico || !datosPaciente) {
+            alert("Debe tener registrado un Médico y un Paciente para generar el documento.");
+            return false;
+        }
+        return true;
+    }
+
+    function generarMembretePDF() {
+        return {
+            margin: [30, 20, 30, 0],
+            stack: [
+                { text: datosMedico.clinica || "Consultorio Médico", fontSize: 12, bold: true, color: '#2c3e50' },
+                { text: datosMedico.nombre, fontSize: 10, bold: true },
+                { text: `${datosMedico.especialidad} - Mat: ${datosMedico.registro}`, fontSize: 9, color: '#666' },
+                { canvas: [{ type: 'line', x1: 0, y1: 5, x2: 355, y2: 5, lineWidth: 1.5, lineColor: '#3498db' }] }
+            ]
+        }
+    }
+
+    function generarDatosPacientePDF() {
+        return {
+            columns: [
+                { text: `Paciente: ${datosPaciente.apellido.toUpperCase()}, ${datosPaciente.nombre}
+Edad: ${datosPaciente.edad} | Sexo: ${datosPaciente.sexo}`, fontSize: 10, bold: true },
+                { text: `DNI: ${datosPaciente.dni}`, fontSize: 10, alignment: 'right' }
+            ],
+            margin: [0, 10, 0, 20]
+        };
+    }
+
+    function generarSelloFinalPDF(fechaStr) {
+        return {
+            unbreakable: true,
+            margin: [0, 40, 0, 0],
+            columns: [
+                { text: `Fecha: ${fechaStr}`, fontSize: 10, width: '*', margin: [0, 65, 0, 0] },
+                {
+                    width: 150, 
+                    stack: [
+                        { canvas: [{ type: 'line', x1: 20, y1: 0, x2: 130, y2: 0, lineWidth: 1, lineColor: '#95a5a6' }], margin: [0, 0, 0, 5] },
+                        { text: 'FIRMA Y SELLO', alignment: 'center', fontSize: 8, color: '#7f8c8d', margin: [0, 0, 0, 15] },
+                        {
+                            table: {
+                                widths: ['*'],
+                                body: [
+                                    [
+                                        {
+                                            stack: [
+                                                { text: datosMedico.nombre, fontSize: 10, color: '#3498db', alignment: 'center', margin: [0, 0, 0, 5] },
+                                                { 
+                                                    text: [
+                                                        { text: datosMedico.especialidad, bold: true, color: '#333333' },
+                                                        { text: ` | MAT: ${datosMedico.registro}`, color: '#7f8c8d' }
+                                                    ], 
+                                                    fontSize: 7, alignment: 'center', margin: [0, 0, 0, 5] 
+                                                },
+                                                { text: datosMedico.clinica || '', fontSize: 7, alignment: 'center', color: '#333333' }
+                                            ],
+                                            margin: [10, 15, 10, 15] 
+                                        }
+                                    ]
+                                ]
+                            },
+                            layout: {
+                                hLineWidth: function() { return 1; },
+                                vLineWidth: function() { return 1; },
+                                hLineColor: function() { return '#b2babb'; }, 
+                                vLineColor: function() { return '#b2babb'; }
+                            }
+                        }
+                    ]
+                }
+            ]
+        };
+    }
+
+    /* ====================================================================
+       4. GENERADORES ESPECÍFICOS DE PDF
+       ==================================================================== */
+
+    function generarPDFPedido() {
+        if(!validarImpresion()) return;
+
+        const lab = document.getElementById('examenesLab').value || "---";
+        const imagen = document.getElementById('examenesImagen').value || "---";
+        const dx = document.getElementById('dxPresuntivo').value || "A determinar";
+        const fechaInput = document.getElementById('fechaPedido').value;
+        const fechaStr = new Date(fechaInput + "T00:00:00").toLocaleDateString();
+
+        const docDefinition = {
+            pageSize: 'A4',
+            pageMargins: [40, 100, 40, 80],
+            header: {
+                margin: [40, 40, 40, 0],
+                stack: [
+                    { text: (datosMedico.clinica || "Consultorio Médico").toUpperCase(), fontSize: 14, bold: true, color: '#2c3e50' },
+                    { text: datosMedico.nombre, fontSize: 12, bold: true },
+                    { text: `${datosMedico.especialidad} - Mat: ${datosMedico.registro}`, fontSize: 10, color: '#7f8c8d' },
+                    { canvas: [{ type: 'line', x1: 0, y1: 5, x2: 515, y2: 5, lineWidth: 2, lineColor: '#18bc9c' }] }
+                ]
+            },
+            content: [
+                { text: 'SOLICITUD DE EXÁMENES COMPLEMENTARIOS', style: 'headerTitle' },
+                {
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [
+                                { text: `PACIENTE: ${datosPaciente.apellido.toUpperCase()}, ${datosPaciente.nombre.toUpperCase()}`, bold: true, border: [false, false, false, true] },
+                                { text: `DNI/ID: ${datosPaciente.dni}`, bold: true, alignment: 'right', border: [false, false, false, true] }
+                            ]
+                        ]
+                    },
+                    margin: [0, 0, 0, 30]
+                },
+                {
+                    columns: [
+                        {
+                            stack: [
+                                { text: 'LABORATORIO CLÍNICO', style: 'sectionHeader' },
+                                { text: lab, style: 'textContent' }
+                            ]
+                        },
+                        {
+                            stack: [
+                                { text: 'DIAGNÓSTICO POR IMAGEN', style: 'sectionHeader' },
+                                { text: imagen, style: 'textContent' }
+                            ]
+                        }
+                    ],
+                    columnGap: 20
+                },
+                { text: '\n\nINDICACIONES / DX PRESUNTIVO:', fontSize: 10, bold: true, margin: [0, 20, 0, 5] },
+                { text: dx, fontSize: 11, italics: true },
+                generarSelloFinalPDF(fechaStr)
+            ],
+            styles: {
+                headerTitle: { fontSize: 16, bold: true, alignment: 'center', margin: [0, 0, 0, 30], color: '#2c3e50', decoration: 'underline' },
+                sectionHeader: { fontSize: 12, bold: true, margin: [0, 10, 0, 10], color: '#18bc9c' },
+                textContent: { fontSize: 11, lineHeight: 1.4, minHeight: 250 }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).download(`Pedido_Examenes_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function generarEpicrisisPDF() {
+        if(!validarImpresion()) return;
+
+        const valDesde = document.getElementById('fechaDesde').value;
+        const valHasta = document.getElementById('fechaHasta').value;
+        if (!valDesde || !valHasta) return alert("Por favor seleccione el rango de fechas");
+
+        const desde = new Date(valDesde + "T00:00:00");
+        const hasta = new Date(valHasta + "T23:59:59");
+        const comentarios = document.getElementById('comentariosEpicrisis').value;
+
+        const historial = JSON.parse(localStorage.getItem('historias_guardadas')) || [];
+        
+        const atencionesFiltradas = historial.filter(h => {
+            const fechaH = new Date(h.fecha);
+            return h.dniP === datosPaciente.dni && fechaH >= desde && fechaH <= hasta;
+        }).sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+        if (atencionesFiltradas.length === 0) {
+            alert(" ¡Pásate a la Versión PRO! 🚀. personalizada Inf: AYUDA 🆘 ");
+            return;
+        }
+
+        const contenidoCronologico = atencionesFiltradas.map(a => [
+            { text: `FECHA: ${new Date(a.fecha).toLocaleDateString()}`, style: 'fechaStyle' },
+            { text: `Motivo: ${a.motivo || 'N/A'}`, fontSize: 10, bold: true },
+            { text: `Evolución/Examen: ${a.evolucion || 'N/A'}`, fontSize: 10, margin: [0, 2, 0, 5] },
+            { canvas: [{ type: 'line', x1: 0, y1: 5, x2: 515, y2: 5, lineWidth: 0.5, lineColor: '#ccc' }] }
+        ]).reduce((acc, val) => acc.concat(val), []);
+
+        const docDefinition = {
+            pageSize: 'A4',
+            pageMargins: [40, 100, 40, 80],
+            header: {
+                margin: [40, 30, 40, 0],
+                stack: [
+                    { text: (datosMedico.clinica || "Consultorio Médico").toUpperCase(), fontSize: 12, bold: true, color: '#2c3e50' },
+                    { text: datosMedico.nombre, fontSize: 11, bold: true },
+                    { text: `${datosMedico.especialidad} | MAT: ${datosMedico.registro}`, fontSize: 9, color: '#7f8c8d' },
+                    { canvas: [{ type: 'line', x1: 0, y1: 5, x2: 515, y2: 5, lineWidth: 1.5, lineColor: '#18bc9c' }] }
+                ]
+            },
+            content: [
+                { text: 'EPICRISIS MÉDICA / RESUMEN CLÍNICO', style: 'mainTitle' },
+                {
+                    columns: [
+                        { text: `PACIENTE: ${datosPaciente.apellido.toUpperCase()}, ${datosPaciente.nombre.toUpperCase()}`, bold: true, fontSize: 10 },
+                        { text: `DNI: ${datosPaciente.dni}`, bold: true, fontSize: 10, alignment: 'right' }
+                    ]
+                },
+                { text: `PERIODO EVALUADO: ${desde.toLocaleDateString()} al ${hasta.toLocaleDateString()}`, fontSize: 9, margin: [0, 5, 0, 20], italics: true },
+                
+                { text: 'DETALLE CRONOLÓGICO DE ATENCIONES', style: 'subTitle' },
+                ...contenidoCronologico,
+
+                { text: '\nRESUMEN FINAL Y RECOMENDACIONES', style: 'subTitle' },
+                { text: comentarios || "Sin comentarios adicionales.", fontSize: 11, lineHeight: 1.4 },
+                
+                generarSelloFinalPDF(new Date().toLocaleDateString())
+            ],
+            styles: {
+                mainTitle: { fontSize: 16, bold: true, alignment: 'center', margin: [0, 0, 0, 20], color: '#18bc9c', decoration: 'underline' },
+                subTitle: { fontSize: 11, bold: true, color: '#2c3e50', background: '#f8f9fa', margin: [0, 15, 0, 10], padding: 5 },
+                fechaStyle: { fontSize: 9, bold: true, color: '#18bc9c', margin: [0, 10, 0, 2] }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).download(`Epicrisis_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function generarPDFCita() {
+        if(!validarImpresion()) return;
+        const fCita = document.getElementById('fechaCita').value;
+        const hCita = document.getElementById('horaCita').value;
+        const lCita = document.getElementById('lugarCita').value || (datosMedico.clinica || "Consultorio Médico");
+        const notas = document.getElementById('notasCita').value || "Sin observaciones adicionales.";
+
+        if(!fCita || !hCita) return alert("Por favor, seleccione fecha y hora.");
+
+        const fechaCitaFormat = new Date(fCita + "T00:00:00").toLocaleDateString();
+        const fechaEmision = new Date().toLocaleDateString();
+
+        const docDefinition = {
+            pageSize: 'A5',
+            pageMargins: [30, 100, 30, 80],
+            header: generarMembretePDF(),
+            content: [
+                { text: 'RECORDATORIO DE CITA MÉDICA', fontSize: 14, bold: true, alignment: 'center', margin: [0, 0, 0, 20], color: '#2c3e50', decoration: 'underline' },
+                generarDatosPacientePDF(),
+                
+                {
+                    margin: [0, 10, 0, 20],
+                    columns: [
+                        {
+                            stack: [
+                                { text: 'FECHA DE LA CITA:', fontSize: 10, color: '#7f8c8d' },
+                                { text: fechaCitaFormat, fontSize: 14, bold: true }
+                            ]
+                        },
+                        {
+                            stack: [
+                                { text: 'HORA:', fontSize: 10, color: '#7f8c8d' },
+                                { text: hCita + " hs", fontSize: 14, bold: true }
+                            ]
+                        }
+                    ]
+                },
+
+                { text: 'LUGAR DE ATENCIÓN:', fontSize: 10, color: '#7f8c8d', margin: [0, 0, 0, 2] },
+                { text: lCita, fontSize: 12, bold: true, margin: [0, 0, 0, 15] },
+
+                { text: 'NOTAS / INDICACIONES:', fontSize: 10, color: '#7f8c8d', margin: [0, 0, 0, 2] },
+                { text: notas, fontSize: 11, italics: true, margin: [0, 0, 0, 20] },
+
+                { text: 'Favor presentarse 10 minutos antes de su cita.', fontSize: 9, alignment: 'center', color: '#e67e22', bold: true },
+                generarSelloFinalPDF(fechaEmision)
+            ]
+        };
+
+        pdfMake.createPdf(docDefinition).download(`Cita_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function generarPDFReceta() {
+        if(!validarImpresion()) return;
+        const meds = document.getElementById('medicamentos').value;
+        if (!meds.trim()) return alert("Escriba los medicamentos.");
+
+        const dx = document.getElementById('dxReceta').value || "---";
+        const fechaInput = document.getElementById('fechaReceta').value;
+        const fechaStr = new Date(fechaInput + "T00:00:00").toLocaleDateString();
+
+        const docDefinition = {
+            pageSize: 'A5',
+            pageMargins: [30, 100, 30, 80],
+            header: generarMembretePDF(),
+            content: [
+                generarDatosPacientePDF(),
+                { text: 'Rp/', fontSize: 18, bold: true, italics: true, margin: [0, 0, 0, 10] },
+                { text: meds, fontSize: 12, lineHeight: 1.5 },
+                { text: `\nDx: ${dx}`, fontSize: 9, color: '#555', margin: [0, 20, 0, 0] },
+                generarSelloFinalPDF(fechaStr)
+            ]
+        };
+        pdfMake.createPdf(docDefinition).download(`Receta_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function generarPDFCertificado() {
+        if(!validarImpresion()) return;
+        const concepto = document.getElementById('concepto').value;
+        if (!concepto.trim()) return alert("Escriba el concepto del certificado.");
+
+        const fechaInput = document.getElementById('fechaCert').value;
+        const fechaStr = new Date(fechaInput + "T00:00:00").toLocaleDateString();
+
+        const docDefinition = {
+            pageSize: 'A5',
+            pageMargins: [30, 100, 30, 80],
+            header: generarMembretePDF(),
+            content: [
+                { text: 'CERTIFICADO MÉDICO', fontSize: 16, bold: true, alignment: 'center', margin: [0, 0, 0, 20], decoration: 'underline' },
+                {
+                    text: [
+                        { text: 'Se deja constancia por la presente que el paciente ', fontSize: 12 },
+                        { text: `${datosPaciente.apellido.toUpperCase()}, ${datosPaciente.nombre.toUpperCase()}`, bold: true, fontSize: 12 },
+                        { text: `, identificado/a con DNI/ID nro. ${datosPaciente.dni}, fue atendido/a en este centro médico.`, fontSize: 12 }
+                    ],
+                    margin: [0, 0, 0, 20], lineHeight: 1.3
+                },
+                { text: 'CONCEPTO:', bold: true, fontSize: 11, margin: [0, 0, 0, 5] },
+                { text: concepto, fontSize: 12, alignment: 'justify' },
+                generarSelloFinalPDF(fechaStr)
+            ]
+        };
+        pdfMake.createPdf(docDefinition).download(`Certificado_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function generarPDFHistoria() {
+        if(!validarImpresion()) return;
+        const getValue = (id) => document.getElementById(id).value || "---";
+        const imcText = document.getElementById('imc-resultado').innerText || "---";
+        
+        const ahora = new Date();
+        const fechaHoraStr = ahora.toLocaleDateString() + ' ' + ahora.toLocaleTimeString();
+
+        let historial = JSON.parse(localStorage.getItem('historias_guardadas')) || [];
+        historial.push({
+            fecha: ahora.toISOString(),
+            dniP: datosPaciente.dni,
+            motivo: document.getElementById('motivo').value,
+            evolucion: document.getElementById('examen').value
+        });
+        localStorage.setItem('historias_guardadas', JSON.stringify(historial));
+
+        let membreteA4 = generarMembretePDF();
+        membreteA4.stack[3].canvas[0].x2 = 515; 
+
+        const docDefinition = {
+            pageSize: 'A4',
+            pageMargins: [40, 100, 40, 80],
+            header: membreteA4,
+            content: [
+                { text: 'HISTORIA CLÍNICA', style: 'title' },
+                { 
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [{text: `PACIENTE: ${datosPaciente.apellido} ${datosPaciente.nombre}`, bold: true}, {text: `DNI: ${datosPaciente.dni}`, alignment: 'right'}],
+                            [{text: `EDAD: ${datosPaciente.edad} años | SEXO: ${datosPaciente.sexo}`, fontSize: 10}, {text: `TEL: ${datosPaciente.tel}`, alignment: 'right', fontSize: 10}]
+                        ]
+                    },
+                    layout: 'noBorders', margin: [0, 0, 0, 15]
+                },
+                {
+                    table: {
+                        widths: ['*', '*', '*', '*', '*', '*', '*', '*'],
+                        body: [
+                            ['T.A.', 'F.C.', 'F.R.', 'TEMP', 'SAT', 'HGT', 'PESO/T', 'IMC'],
+                            [getValue('v_ta'), getValue('v_fc'), getValue('v_fr'), getValue('v_temp')+'°', getValue('v_sat')+'%', getValue('v_glutest'), getValue('v_peso')+'/'+getValue('v_talla'), imcText.split(' ')[1] || '---']
+                        ]
+                    },
+                    fontSize: 9, alignment: 'center'
+                },
+                { text: 'ANAMNESIS Y MOTIVO', style: 'sub' },
+                { text: getValue('motivo'), style: 'body' },
+                { text: 'EXAMEN FÍSICO', style: 'sub' },
+                { text: getValue('examen'), style: 'body' },
+                { text: 'DIAGNÓSTICO Y PLAN', style: 'sub' },
+                { text: getValue('diagnostico'), style: 'body' },
+                generarSelloFinalPDF(fechaHoraStr)
+            ],
+            styles: {
+                title: { fontSize: 16, bold: true, alignment: 'center', margin: [0, 0, 0, 20], color: '#1abc9c' },
+                sub: { fontSize: 11, bold: true, margin: [0, 15, 0, 5], background: '#f0f0f0' },
+                body: { fontSize: 11, margin: [5, 0, 0, 10] }
+            }
+        };
+        pdfMake.createPdf(docDefinition).download(`HC_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    function previewImage(input, targetId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(targetId);
+                img.src = e.target.result;
+                img.style.display = 'block';
+                base64Imgs[targetId] = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function generarPDFReporte() {
+        if(!validarImpresion()) return;
+
+        const nombreP = `${datosPaciente.apellido}, ${datosPaciente.nombre}`;
+        const dniP = datosPaciente.dni;
+        const informe = document.getElementById('informeTecnico').value || "Sin descripción detallada.";
+        const dx = document.getElementById('diagnosticoEsp').value || "Pendiente";
+        
+        let imagesToPrint = [];
+        if (base64Imgs.img1) imagesToPrint.push({ image: base64Imgs.img1, width: 240, margin: [0, 10] });
+        if (base64Imgs.img2) imagesToPrint.push({ image: base64Imgs.img2, width: 240, margin: [0, 10] });
+
+        let membreteA4 = generarMembretePDF();
+        membreteA4.stack[3].canvas[0].x2 = 515;
+
+        const docDefinition = {
+            pageSize: 'A4',
+            pageMargins: [40, 100, 40, 100],
+            header: membreteA4,
+            content: [
+                { text: 'INFORME CLÍNICO Y REGISTRO FOTOGRÁFICO', style: 'headerTitle' },
+                {
+                    table: {
+                        widths: ['*', '*'],
+                        body: [
+                            [
+                                { text: `PACIENTE: ${nombreP.toUpperCase()}`, bold: true, border: [false, false, false, true] },
+                                { text: `DNI/ID: ${dniP}`, bold: true, alignment: 'right', border: [false, false, false, true] }
+                            ]
+                        ]
+                    },
+                    margin: [0, 0, 0, 20]
+                },
+                { text: 'DESCRIPCIÓN DEL INFORME:', style: 'sectionHeader' },
+                { text: informe, fontSize: 11, lineHeight: 1.4, margin: [0, 0, 0, 15] },
+                
+                {
+                    columns: [
+                        { text: `DIAGNÓSTICO: ${dx}`, bold: true, color: '#2c3e50' },
+                        { text: `SUGERENCIA: ${document.getElementById('sugerenciasEsp').value || 'N/A'}`, alignment: 'right' }
+                    ],
+                    margin: [0, 10, 0, 20]
+                },
+
+                { text: 'REGISTRO DE IMÁGENES:', style: 'sectionHeader' },
+                imagesToPrint.length > 0 ? { columns: imagesToPrint, columnGap: 10 } : { text: 'No se anexaron imágenes al registro.', italics: true },
+                
+                generarSelloFinalPDF(new Date().toLocaleDateString())
+            ],
+            styles: {
+                headerTitle: { fontSize: 16, bold: true, alignment: 'center', margin: [0, 0, 0, 30], color: '#2c3e50' },
+                sectionHeader: { fontSize: 12, bold: true, margin: [0, 10, 0, 10], color: '#3498db' }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).download(`Registro_Fotografico_${datosPaciente.apellido}_${datosPaciente.nombre}.pdf`);
+    }
+
+    /* ====================================================================
+       5. FUNCIONES CRUD Y REGISTROS ORIGINALES
+       ==================================================================== */
+
+    function guardarPerfil() {
+        const config = {
+            nombre: document.getElementById('reg-nombre').value.trim(), especialidad: document.getElementById('reg-especialidad').value.trim(),
+            registro: document.getElementById('reg-registro').value.trim(), clinica: document.getElementById('reg-clinica').value.trim(),
+            jurisdiccion: document.getElementById('reg-jurisdiccion').value.trim()
+        };
+        localStorage.setItem('doctor_config', JSON.stringify(config));
+        mostrarVistaPreviaMedico(config);
+    }
+
+    function mostrarVistaPreviaMedico(c) {
+        ocultarTodosLosPaneles();
+        document.getElementById('panel-preview').style.display = 'block';
+        document.getElementById('doctor-info').innerHTML = `
+            <h3>${c.nombre}</h3>
+            <p><strong>${c.especialidad}</strong> <span class="text-muted">| MAT: ${c.registro}</span></p>
+            <p>${c.clinica}</p>
+        `;
+    }
+
+    function modificarPerfil() { ocultarTodosLosPaneles(); document.getElementById('panel-form').style.display = 'block'; }
+    function volverAlRegistroMedico(event) {
+        if(event) event.preventDefault();
+        const guardado = localStorage.getItem('doctor_config');
+        guardado ? mostrarVistaPreviaMedico(JSON.parse(guardado)) : (ocultarTodosLosPaneles(), document.getElementById('panel-form').style.display = 'block');
+    }
+
+    function mostrarRegistroPaciente(event) {
+        if(event) event.preventDefault();
+        const guardado = localStorage.getItem('paciente_config');
+        guardado ? mostrarVistaPreviaPaciente(JSON.parse(guardado)) : (ocultarTodosLosPaneles(), document.getElementById('panel-paciente-form').style.display = 'block');
+    }
+
+    function guardarPaciente() {
+        const p = {
+            nombre: document.getElementById('nombreP').value.trim(), apellido: document.getElementById('apellidoP').value.trim(),
+            edad: document.getElementById('edadP').value.trim(), sexo: document.getElementById('sexoP').value,
+            dni: document.getElementById('dniP').value.trim(), pais: document.getElementById('paisP').value.trim(),
+            estado: document.getElementById('estadoP').value.trim(), localidad: document.getElementById('localidadP').value.trim(),
+            codigo: document.getElementById('codigoP').value.trim(), calle: document.getElementById('calleP').value.trim(),
+            nroCalle: document.getElementById('nroCalleP').value.trim(), tipoVivienda: document.getElementById('tipoViviendaP').value,
+            tel: document.getElementById('telP').value.trim(), entrecalles: document.getElementById('entrecallesP').value.trim()
+        };
+        localStorage.setItem('paciente_config', JSON.stringify(p));
+        mostrarVistaPreviaPaciente(p);
+    }
+
+    function mostrarVistaPreviaPaciente(p) {
+        ocultarTodosLosPaneles();
+        document.getElementById('panel-paciente-preview').style.display = 'block';
+        document.getElementById('paciente-info').innerHTML = `
+            <h3 style="color: #2c3e50; margin-bottom: 10px;">👤 ${p.nombre} ${p.apellido}</h3>
+            <p><strong>DNI/ID:</strong> ${p.dni} <span class="text-muted" style="float:right;">Edad: ${p.edad} | Sexo: ${p.sexo}</span></p>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+            <p><strong>📍 Domicilio:</strong> ${p.calle} N° ${p.nroCalle} (${p.tipoVivienda})</p>
+            <p style="padding-left: 20px;" class="text-muted">Entre: ${p.entrecalles}</p>
+            <p style="padding-left: 20px;">${p.localidad}, ${p.estado}, ${p.pais}. CP: ${p.codigo}</p>
+            <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;"><p><strong>📞 Teléfono:</strong> ${p.tel}</p>
+        `;
+    }
+
+    function modificarPaciente() {
+        ocultarTodosLosPaneles();
+        document.getElementById('panel-paciente-form').style.display = 'block';
+        const guardado = localStorage.getItem('paciente_config');
+        if (guardado) {
+            const p = JSON.parse(guardado);
+            ['nombre', 'apellido', 'edad', 'sexo', 'dni', 'pais', 'estado', 'localidad', 'codigo', 'calle', 'nroCalle', 'tipoVivienda', 'tel', 'entrecalles'].forEach(id => {
+                if(document.getElementById(id + 'P') && p[id]) document.getElementById(id + 'P').value = p[id];
+            });
+        }
+    }
+
+    /* ====================================================================
+       6. LÓGICA INTERNA DE HISTORIA CLÍNICA (PLANTILLAS Y CALCULOS)
+       ==================================================================== */
+
+    function calcularIMC() {
+        const peso = parseFloat(document.getElementById('v_peso').value);
+        const tallaCm = parseFloat(document.getElementById('v_talla').value);
+        const div = document.getElementById('imc-resultado');
+        if (peso > 0 && tallaCm > 50) {
+            const imc = (peso / ((tallaCm/100)**2)).toFixed(1);
+            let cat = imc < 18.5 ? "Bajo peso" : imc < 25 ? "Normal" : imc < 30 ? "Sobrepeso" : "Obesidad";
+            div.style.display = "inline-block"; 
+            div.style.backgroundColor = imc < 25 ? "#28a745" : "#e74c3c";
+            div.style.color = "white"; 
+            div.innerText = `IMC: ${imc} (${cat})`;
+        } else { div.style.display = "none"; }
+    }
+
+    function vincularAutoGuardado() {
+        document.querySelectorAll('#formHistoria input, #formHistoria textarea, #formHistoria select').forEach(input => {
+            input.removeEventListener('input', guardarDraft); input.addEventListener('input', guardarDraft);
+        });
+    }
+
+    function guardarDraft() {
+        const draft = JSON.parse(localStorage.getItem('hc_draft')) || {};
+        document.querySelectorAll('#formHistoria [id]').forEach(i => { if(i.id) draft[i.id] = i.value; });
+        localStorage.setItem('hc_draft', JSON.stringify(draft));
+        document.getElementById('save-status').innerText = "Autoguardado: " + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+    }
+
+    function guardarNuevaPlantilla(campoId) {
+        const contenido = document.getElementById(campoId).value.trim();
+        if (!contenido) return alert("El campo de texto está vacío. Escriba algo para guardar.");
+        const nombreP = prompt("Nombre para esta plantilla:");
+        if (!nombreP) return;
+        let tpls = JSON.parse(localStorage.getItem(`tpl_${campoId}`)) || [];
+        tpls.push({ nombre: nombreP, texto: contenido });
+        localStorage.setItem(`tpl_${campoId}`, JSON.stringify(tpls));
+        actualizarSelectoresPlantillas();
+    }
+
+    function actualizarSelectoresPlantillas() {
+        ['motivo', 'examen', 'diagnostico'].forEach(id => {
+            const select = document.getElementById(`select-${id}`);
+            if(!select) return;
+            const tpls = JSON.parse(localStorage.getItem(`tpl_${id}`)) || [];
+            select.innerHTML = '<option value="">-- Plantillas --</option>';
+            tpls.forEach((p, i) => { select.appendChild(new Option(p.nombre, i)); });
+        });
+    }
+
+    function cargarPlantilla(campoId, index) {
+        if (index === "") return;
+        document.getElementById(campoId).value = JSON.parse(localStorage.getItem(`tpl_${campoId}`))[index].texto;
+        document.getElementById(campoId).dispatchEvent(new Event('input'));
+    }
+
+    function renombrarPlantilla(campoId) {
+        const select = document.getElementById(`select-${campoId}`), index = select.value;
+        if (index === "") return alert("Seleccione una plantilla primero.");
+        let tpls = JSON.parse(localStorage.getItem(`tpl_${campoId}`));
+        const nuevoNombre = prompt("Nuevo nombre:", tpls[index].nombre);
+        if(nuevoNombre) { tpls[index].nombre = nuevoNombre; localStorage.setItem(`tpl_${campoId}`, JSON.stringify(tpls)); actualizarSelectoresPlantillas(); }
+    }
+
+    function eliminarPlantilla(campoId) {
+        const select = document.getElementById(`select-${campoId}`), index = select.value;
+        if (index === "") return alert("Seleccione una plantilla primero.");
+        if(confirm("¿Seguro que desea eliminar esta plantilla?")) {
+            let tpls = JSON.parse(localStorage.getItem(`tpl_${campoId}`));
+            tpls.splice(index, 1); localStorage.setItem(`tpl_${campoId}`, JSON.stringify(tpls)); actualizarSelectoresPlantillas();
+        }
+    }
+
+    function destruirInformacion() {
+        if(confirm("¿Estás seguro de limpiar la información actual? Esto borrará lo escrito en la historia clínica y limpiará las fotos cargadas.")) {
+            document.getElementById('formHistoria').reset();
+            document.getElementById('formFotos') && document.getElementById('formFotos').reset();
+            
+            document.getElementById('imc-resultado').style.display = "none";
+            document.getElementById('save-status').innerText = "";
+            
+            base64Imgs = {};
+            if(document.getElementById('img1')) {
+                document.getElementById('img1').src = '#';
+                document.getElementById('img1').style.display = 'none';
+            }
+            if(document.getElementById('img2')) {
+                document.getElementById('img2').src = '#';
+                document.getElementById('img2').style.display = 'none';
+            }
+
+            localStorage.removeItem('hc_draft');
+        }
+    }
+
+    // --- CARGA INICIAL OPTIMIZADA ---
+    window.onload = () => {
+        // Precargar información del médico si existe (silencioso)
+        const guardado = localStorage.getItem('doctor_config');
+        if (guardado) {
+            const config = JSON.parse(guardado);
+            ['nombre', 'especialidad', 'registro', 'clinica', 'jurisdiccion'].forEach(id => {
+                if(document.getElementById('reg-' + id) && config[id]) document.getElementById('reg-' + id).value = config[id];
+            });
+        }
+        
+        // Arranca siempre mostrando el Menú Principal
+        mostrarMenu();
+    };
+</script> 
+</body>
+</html>
